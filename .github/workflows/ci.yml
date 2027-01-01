@@ -1,0 +1,47 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_call:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Shell syntax
+        run: sh -n docker/rootfs/startapp.sh
+
+      - name: Compose file
+        run: ARQ_WINE_WEB_USERNAME=ci ARQ_WINE_WEB_PASSWORD=ci docker compose config -q
+
+      - name: Image builds
+        run: docker build -t arq-wine:ci docker/
+
+  # Container image from main, tagged with the commit and latest.
+  image-version:
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    needs: test
+    runs-on: ubuntu-latest
+    outputs:
+      version: ${{ steps.ver.outputs.version }}
+    steps:
+      - uses: actions/checkout@v4
+      - id: ver
+        run: echo "version=$(git rev-parse --short HEAD)" >> "$GITHUB_OUTPUT"
+
+  image:
+    needs: image-version
+    permissions:
+      contents: read
+      packages: write
+    uses: ./.github/workflows/image.yml
+    with:
+      version: ${{ needs.image-version.outputs.version }}
+      latest: true
