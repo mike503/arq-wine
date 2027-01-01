@@ -83,6 +83,10 @@ backups. Publish no other port from the container: the Arq agent listens inside
 it. Keep it off the public internet, or put your own authentication proxy in
 front.
 
+`SOURCE_DIR` is mounted read-only, but with Podman, filesystems mounted below it
+(a separate `/home` or data disk, `/run`) stay writable. Point it at the folder
+you want backed up, not at `/`.
+
 ## Back up the settings
 
 `ARQ_WINE_CONFIG_DIR` holds Arq's configuration and keys. Back it up, and keep your
